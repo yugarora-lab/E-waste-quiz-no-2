@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-Waste Quiz Challenge</title>
+<style>
+:root{--green:#137a4b;--dark:#104d35;--light:#eaf8ef;--ink:#17352a}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:linear-gradient(135deg,#e8f8ed,#f7fcf8);font-family:Arial,sans-serif;color:var(--ink);display:flex;align-items:center;justify-content:center;padding:22px}
+main{width:min(720px,100%);background:#fff;border-radius:24px;padding:clamp(22px,5vw,42px);box-shadow:0 15px 45px #174a2b18}
+header{text-align:center;margin-bottom:25px}.emoji{font-size:45px}h1{color:var(--dark);font-size:clamp(2rem,5vw,2.7rem);margin:8px 0}header p{color:#5b7567;margin:0}
+.tag{display:inline-block;background:var(--light);color:var(--green);font-weight:bold;border-radius:30px;padding:7px 13px;font-size:.85rem}
+.topline{display:flex;justify-content:space-between;gap:10px;color:#5e7568;font-weight:bold;font-size:.9rem}
+.track{height:9px;background:#e8efe9;border-radius:20px;overflow:hidden;margin:12px 0 24px}.bar{height:100%;width:0;background:#20a366;transition:width .25s}
+#question{font-size:1.3rem;line-height:1.4;margin:0 0 20px}
+.answers{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.answer{padding:15px;border:2px solid #dce9e0;border-radius:13px;background:#fbfefc;text-align:left;font-size:1rem;color:var(--ink);cursor:pointer;min-height:64px}
+.answer:hover:not(:disabled){border-color:var(--green);background:var(--light)}
+.answer:disabled{cursor:default}.answer.correct{background:#e4f7eb;border-color:#16834f}.answer.wrong{background:#fff0f0;border-color:#c34c4c}
+#feedback{display:none;margin-top:17px;padding:14px;border-radius:12px;line-height:1.45}#feedback.show{display:block}#feedback.good{background:#e5f7eb;color:#155d38}#feedback.bad{background:#fff0f0;color:#8b2929}
+.controls{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;flex-wrap:wrap}
+button.action{border:0;border-radius:30px;padding:13px 23px;background:var(--green);color:white;font-size:1rem;font-weight:bold;cursor:pointer}
+button.action:hover{background:var(--dark)}button.action:disabled{opacity:.45;cursor:not-allowed}
+#result{display:none;text-align:center}#result .big{font-size:4rem;font-weight:800;color:var(--green);margin:12px}
+.small{color:#6b8174;font-size:.9rem}
+@media(max-width:560px){.answers{grid-template-columns:1fr}.controls{align-items:stretch}.controls button{width:100%}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<div class="emoji">🌍♻️</div>
+<span class="tag">THE GREEN CHALLENGE</span>
+<h1>E-Waste Quiz</h1>
+<p>Test your knowledge. Make smarter choices. Help protect our planet!</p>
+</header>
+<section id="game">
+<div class="topline"><span id="counter">QUESTION 1 / 10</span><span id="score">Score: 0</span></div>
+<div class="track"><div class="bar" id="bar"></div></div>
+<h2 id="question"></h2>
+<div class="answers" id="answers"></div>
+<div id="feedback" aria-live="polite"></div>
+<div class="controls"><span class="small" id="tip">Choose the best answer.</span><button class="action" id="next" disabled>Next question →</button></div>
+</section>
+<section id="result">
+<span class="tag">QUIZ COMPLETED</span>
+<h2>Your result</h2><div class="big" id="final">0/10</div>
+<p id="message"></p>
+<button class="action" onclick="restart()">Play again ↻</button>
+</section>
+
+</main>
+<script>
+const questions=[
+["What does e-waste mean?",["Discarded electrical or electronic devices","Food scraps","Plastic bags only","Garden waste"],0,"E-waste is electrical or electronic equipment that is broken, obsolete or no longer wanted."],
+["Which hazardous materials can contaminate soil and groundwater?",["Gold, silver and copper","Lead, mercury and cadmium","Cotton and wool","Salt and sugar"],1,"Lead, mercury and cadmium are hazardous materials that can contaminate soil and groundwater."],
+["What are the 4 Rs of e-waste management?",["Read, Run, Rest, Repeat","Reduce, Repair, Reuse, Recycle","Remove, Replace, Return, Rebuild","Reuse, Remove, Refuse, Replace"],1,"The four Rs are Reduce, Repair, Reuse and Recycle."],
+["Your phone has a cracked screen. What is the best action?",["Throw it away","Burn it","Repair the screen","Replace it immediately"],2,"Repairing a cracked screen can help the device last longer."],
+["What can you do with an old tablet that still works?",["Donate it or reuse it as an e-reader","Throw it into a drain","Burn it","Break it apart carelessly"],0,"Working electronics can be donated or given a new purpose."],
+["Where should old electronics and batteries be disposed of?",["Regular household bins","An authorised e-waste collection centre","Open fields","Water bodies"],1,"Use an authorised e-waste collection centre or retailer take-back programme."],
+["What should you do before donating or recycling your phone?",["Share your password","Leave accounts signed in","Back up files and perform a factory reset","Do nothing"],2,"Back up your files and perform a factory reset to protect your personal information."],
+["Which of these is a valuable metal that can be recovered from old electronics?",["Gold","Cotton","Wood","Rubber"],0,"Old electronics contain recoverable metals such as gold, silver, copper and tin."],
+["True or false: Burning electronics to recover metals can release harmful gases.",["True","False"],0,"Burning electronics can release harmful gases into the air."],
+["How can a school help reduce e-waste in its community?",["Organise a collection drive with an authorised recycler","Encourage people to burn gadgets","Mix batteries with ordinary rubbish","Dump electronics in empty plots"],0,"A collection drive with an authorised recycler helps people dispose of e-waste safely."]
+];
+let index=0,points=0,locked=false;
+const el=id=>document.getElementById(id);
+function draw(){
+ locked=false;let q=questions[index];
+ el("counter").textContent=`QUESTION ${index+1} / ${questions.length}`;
+ el("score").textContent=`Score: ${points}`;
+ el("bar").style.width=`${index/questions.length*100}%`;
+ el("question").textContent=q[0];el("answers").innerHTML="";
+ el("feedback").className="";el("feedback").textContent="";
+ el("tip").textContent="Choose the best answer.";el("next").disabled=true;
+ q[1].forEach((label,n)=>{let b=document.createElement("button");b.className="answer";b.textContent=String.fromCharCode(65+n)+". "+label;b.onclick=()=>answer(n);el("answers").appendChild(b)});
+ el("next").textContent=index===questions.length-1?"See my score →":"Next question →";
+}
+function answer(n){
+ if(locked)return;locked=true;let q=questions[index],correct=n===q[2];
+ if(correct)points++;
+ [...el("answers").children].forEach((b,i)=>{b.disabled=true;if(i===q[2])b.classList.add("correct");if(i===n&&!correct)b.classList.add("wrong")});
+ el("feedback").textContent=(correct?"✓ Correct! ":"Not quite. ")+q[3];
+ el("feedback").className="show "+(correct?"good":"bad");
+ el("score").textContent=`Score: ${points}`;el("tip").textContent=correct?"Nice work!":"Keep learning!";el("next").disabled=false;
+ el("bar").style.width=`${(index+1)/questions.length*100}%`;
+}
+el("next").onclick=()=>{if(!locked)return;if(index<questions.length-1){index++;draw()}else finish()};
+function finish(){
+ el("game").style.display="none";el("result").style.display="block";
+ el("final").textContent=`${points}/${questions.length}`;
+ el("message").textContent=points===10?"Perfect score! You are an E-Waste Champion!":points>=7?"Excellent work! You know how to make greener gadget choices.":points>=4?"Good effort! Review the 4 Rs and try again.":"Every champion starts by learning. Give it another try!";
+}
+function restart(){index=0;points=0;el("result").style.display="none";el("game").style.display="block";draw()}
+draw();
+</script>
+</body>
+</html>
